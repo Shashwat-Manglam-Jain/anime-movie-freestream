@@ -1,177 +1,65 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { ContentCard } from "@/components/content-card";
 import { TOP_TV_SHOWS } from "@/lib/curated";
 
-interface TmdbItem {
-  id: number;
-  title: string;
-  year: number | null;
-  rating: string | null;
-  poster: string | null;
-  overview: string | null;
-}
-
-type Tab = "popular" | "trending" | "top_rated" | "on_the_air";
+type Tab = "all" | "latest" | "top_rated";
 
 const TABS: { label: string; value: Tab }[] = [
-  { label: "Popular", value: "popular" },
-  { label: "Trending", value: "trending" },
-  { label: "On The Air", value: "on_the_air" },
+  { label: "All", value: "all" },
+  { label: "Latest", value: "latest" },
   { label: "Top Rated", value: "top_rated" },
 ];
 
+const PAGE_SIZE = 24;
+
 export default function TvPage() {
-  const [tab, setTab] = useState<Tab>("popular");
-  const [items, setItems] = useState<TmdbItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [tab, setTab] = useState<Tab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [usingFallback, setUsingFallback] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const fetchingRef = useRef(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const fetchShows = useCallback(
-    async (
-      pageNum: number,
-      action: string,
-      query: string,
-      append: boolean
-    ) => {
-      if (fetchingRef.current) return;
-      fetchingRef.current = true;
-
-      if (append) setLoadingMore(true);
-      else setLoading(true);
-
-      try {
-        const params = new URLSearchParams({
-          action: query ? "search" : action,
-          type: "tv",
-          page: String(pageNum),
-        });
-        if (query) params.set("q", query);
-
-        const res = await fetch(`/api/tmdb?${params}`);
-        const data = await res.json();
-
-        if (data.error && data.items.length === 0 && pageNum === 1 && !query) {
-          // TMDB not configured — use curated list as fallback
-          setUsingFallback(true);
-          setItems(
-            TOP_TV_SHOWS.map((s) => ({
-              id: s.tmdbId,
-              title: s.title,
-              year: s.year,
-              rating: s.rating,
-              poster: s.poster,
-              overview: null,
-            }))
-          );
-          setHasMore(false);
-          return;
-        }
-
-        if (append) {
-          setItems((prev) => {
-            const ids = new Set(prev.map((i) => i.id));
-            return [
-              ...prev,
-              ...data.items.filter((i: TmdbItem) => !ids.has(i.id)),
-            ];
-          });
-        } else {
-          setItems(data.items);
-        }
-        setHasMore(data.hasMore);
-      } catch {
-        if (!append) {
-          setUsingFallback(true);
-          setItems(
-            TOP_TV_SHOWS.map((s) => ({
-              id: s.tmdbId,
-              title: s.title,
-              year: s.year,
-              rating: s.rating,
-              poster: s.poster,
-              overview: null,
-            }))
-          );
-          setHasMore(false);
-        }
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-        fetchingRef.current = false;
-      }
-    },
-    []
-  );
-
-  // Initial fetch + tab/search changes
-  useEffect(() => {
-    setPage(1);
-    setHasMore(true);
-    setUsingFallback(false);
-    fetchShows(1, tab, searchQuery, false);
-  }, [tab, searchQuery, fetchShows]);
-
-  // Pagination
-  useEffect(() => {
-    if (page > 1 && !usingFallback) {
-      fetchShows(page, tab, searchQuery, true);
+  const sorted = useMemo(() => {
+    let list = [...TOP_TV_SHOWS];
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter((s) => s.title.toLowerCase().includes(q));
     }
-  }, [page, tab, searchQuery, usingFallback, fetchShows]);
+    if (tab === "latest") {
+      list.sort((a, b) => b.year - a.year);
+    } else if (tab === "top_rated") {
+      list.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));
+    }
+    return list;
+  }, [tab, searchQuery]);
 
-  // IntersectionObserver
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          entries[0].isIntersecting &&
-          !loading &&
-          !loadingMore &&
-          hasMore &&
-          !usingFallback
-        ) {
-          setPage((p) => p + 1);
-        }
-      },
-      { rootMargin: "400px" }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [loading, loadingMore, hasMore, usingFallback]);
+  const visible = sorted.slice(0, visibleCount);
+  const hasMore = visibleCount < sorted.length;
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setSearchQuery(searchInput.trim());
+    setVisibleCount(PAGE_SIZE);
   }
 
   function clearSearch() {
     setSearchInput("");
     setSearchQuery("");
+    setVisibleCount(PAGE_SIZE);
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-black bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
           TV Shows
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Browse and stream TV shows — powered by TMDB
+          Browse and stream TV shows
         </p>
       </div>
 
-      {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">
         <input
           type="text"
@@ -182,10 +70,10 @@ export default function TvPage() {
         />
         <button
           type="submit"
-          disabled={loading || !searchInput.trim()}
+          disabled={!searchInput.trim()}
           className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? "..." : "Search"}
+          Search
         </button>
         {searchQuery && (
           <button
@@ -198,13 +86,12 @@ export default function TvPage() {
         )}
       </form>
 
-      {/* Tabs (hide during search) */}
       {!searchQuery && (
         <div className="flex gap-1 rounded-lg bg-black/5 dark:bg-white/5 p-1 mb-6 w-fit">
           {TABS.map((t) => (
             <button
               key={t.value}
-              onClick={() => setTab(t.value)}
+              onClick={() => { setTab(t.value); setVisibleCount(PAGE_SIZE); }}
               className={`rounded-md px-4 py-2 text-sm font-medium transition-all ${
                 tab === t.value
                   ? "bg-violet-600 text-white shadow-lg shadow-violet-500/20"
@@ -217,32 +104,13 @@ export default function TvPage() {
         </div>
       )}
 
-      {/* Fallback notice */}
-      {usingFallback && (
-        <div className="mb-6 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-400">
-          Showing curated collection. Add a free TMDB API key to{" "}
-          <code className="text-amber-300">.env.local</code> for infinite
-          browsing.
-        </div>
-      )}
-
-      {searchQuery && items.length > 0 && (
+      {searchQuery && visible.length > 0 && (
         <p className="mb-4 text-sm text-muted-foreground">
-          Results for &quot;{searchQuery}&quot;
+          Results for &quot;{searchQuery}&quot; &middot; {sorted.length} found
         </p>
       )}
 
-      {/* Grid */}
-      {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
-          {Array.from({ length: 18 }).map((_, i) => (
-            <div key={i} className="animate-pulse">
-              <div className="aspect-[2/3] rounded-xl bg-black/5 dark:bg-white/5" />
-              <div className="mt-2 h-3 w-3/4 rounded bg-black/5 dark:bg-white/5" />
-            </div>
-          ))}
-        </div>
-      ) : items.length === 0 ? (
+      {visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <p className="text-sm">
             {searchQuery
@@ -253,27 +121,29 @@ export default function TvPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
-            {items.map((item) => (
+            {visible.map((item) => (
               <ContentCard
-                key={item.id}
+                key={item.tmdbId}
                 title={item.title}
-                poster={item.poster || ""}
+                poster={item.poster}
                 score={item.rating}
                 year={item.year}
                 type="TV"
-                href={`/tv-show/${item.id}`}
+                href={`/tv-show/${item.tmdbId}`}
               />
             ))}
           </div>
 
-          <div ref={sentinelRef} className="mt-8 flex justify-center py-4">
-            {loadingMore && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
-                Loading more TV shows...
-              </div>
-            )}
-          </div>
+          {hasMore && (
+            <div className="mt-8 flex justify-center py-4">
+              <button
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="rounded-lg bg-violet-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-500 transition-colors"
+              >
+                Load More ({sorted.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

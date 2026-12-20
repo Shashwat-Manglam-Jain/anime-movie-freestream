@@ -142,7 +142,7 @@ async function nfGetNovelInfo(slug: string) {
 async function nfGetChapters(slug: string) {
   const chapters: { id: string; title: string; url: string; source: string }[] = [];
   let page = 1;
-  const maxPages = 20;
+  const maxPages = 5;
 
   while (page <= maxPages) {
     const url = page === 1

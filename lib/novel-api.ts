@@ -33,6 +33,7 @@ async function anilistQuery<T>(query: string, variables?: Record<string, unknown
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) throw new Error(`AniList error: ${res.status}`);
   const json = await res.json();

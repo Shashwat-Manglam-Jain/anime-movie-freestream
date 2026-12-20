@@ -117,11 +117,7 @@ export default function DocsPage() {
                 </div>
                 <div className="rounded-lg border border-violet-500/20 bg-violet-500/[0.06] p-2.5 text-center">
                   <p className="text-xs font-semibold text-violet-400">Jikan / MAL</p>
-                  <p className="text-[10px] text-muted-foreground">Info, episodes, relations</p>
-                </div>
-                <div className="rounded-lg border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-2.5 text-center">
-                  <p className="text-xs font-semibold text-fuchsia-400">Anikoto</p>
-                  <p className="text-[10px] text-muted-foreground">Streaming embed IDs</p>
+                  <p className="text-[10px] text-muted-foreground">Anime detail + relations</p>
                 </div>
                 <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-2.5 text-center">
                   <p className="text-xs font-semibold text-emerald-400">MangaDex</p>
@@ -150,7 +146,7 @@ export default function DocsPage() {
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/10 text-blue-400 text-xs font-bold">1</span>
                 <h4 className="font-semibold text-foreground/90 text-xs">DISCOVER</h4>
               </div>
-              <p className="text-xs">Anikoto + Jikan for anime. MangaDex + ComicK for manga/comics. NovelFire for novels. Curated data for movies/TV.</p>
+              <p className="text-xs">AniList for anime browse/search. MangaDex + ComicK for manga/comics. NovelFire for novels. Curated data for movies/TV.</p>
             </div>
             <div className="rounded-lg bg-black/[0.03] dark:bg-white/[0.03] border border-border p-4 space-y-2">
               <div className="flex items-center gap-2">
@@ -183,81 +179,6 @@ export default function DocsPage() {
       <section className="mb-4 space-y-6">
         <h2 className="text-xl font-bold text-violet-400">Anime Catalog APIs</h2>
 
-        {/* Anikoto */}
-        <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 space-y-4">
-          <div className="flex items-start gap-4">
-            <ApiIcon letter="Ak" color="fuchsia" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-lg font-semibold text-foreground">Anikoto API</h3>
-                <span className="rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 text-xs font-medium">Free &mdash; No Key &mdash; CORS OK</span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Anime catalog with episode embed IDs. Each episode has an <code className="text-violet-400">episode_embed_id</code> used to build stream URLs.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5 font-mono">anikotoapi.site</span>
-                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5">No data stored by smjStreamz</span>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <ApiBlock
-              label="Recent Anime -- paginated list of recently updated"
-              url="GET https://anikotoapi.site/recent-anime?page=1&per_page=24"
-              response="Returns: {data: [{id, title, poster, score, year, genres[], is_sub, is_dub, mal_id}]}"
-            />
-            <ApiBlock
-              label="Series Details -- anime info + all episodes"
-              url="GET https://anikotoapi.site/series/{id}"
-              response="Returns: {data: {anime: {title, poster, description, mal_id, ani_id}, episodes: [{number, episode_embed_id, embed_url: {sub, dub}}]}}"
-            />
-          </div>
-        </div>
-
-        {/* Jikan */}
-        <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 space-y-4">
-          <div className="flex items-start gap-4">
-            <ApiIcon letter="Jk" color="violet" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-lg font-semibold text-foreground">Jikan API (MyAnimeList)</h3>
-                <span className="rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 text-xs font-medium">Free &mdash; No Key &mdash; CORS OK</span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Unofficial MAL API. Provides search, top charts, details, relations, recommendations. Rate limit: ~3 req/sec.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5 font-mono">api.jikan.moe/v4</span>
-                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5">No data stored by smjStreamz</span>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <ApiBlock
-              label="Search Anime"
-              url="GET https://api.jikan.moe/v4/anime?q={query}&limit=24&sfw=true"
-              response="Returns: {data: [{mal_id, title, title_english, images, score, year, type, genres[], episodes}]}"
-            />
-            <ApiBlock
-              label="Top Anime (by type)"
-              url="GET https://api.jikan.moe/v4/top/anime?limit=24&type={tv|movie}&sfw=true"
-              response="Same shape as search. Filterable by type=tv, type=movie"
-            />
-            <ApiBlock
-              label="Anime Full Details"
-              url="GET https://api.jikan.moe/v4/anime/{mal_id}/full"
-              response="Returns: {data: {title, synopsis, score, episodes, status, genres[], relations[], ...}}"
-            />
-            <ApiBlock
-              label="Relations (prequels/sequels)"
-              url="GET https://api.jikan.moe/v4/anime/{mal_id}/relations"
-              response="Returns: {data: [{relation, entry: [{mal_id, type, name, url}]}]}"
-            />
-            <ApiBlock
-              label="Recommendations"
-              url="GET https://api.jikan.moe/v4/anime/{mal_id}/recommendations"
-              response="Returns: {data: [{entry: {mal_id, title, images}}]}"
-            />
-          </div>
-        </div>
-
         {/* AniList */}
         <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 space-y-4">
           <div className="flex items-start gap-4">
@@ -267,7 +188,7 @@ export default function DocsPage() {
                 <h3 className="text-lg font-semibold text-foreground">AniList GraphQL</h3>
                 <span className="rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 text-xs font-medium">Free &mdash; No Key &mdash; CORS OK</span>
               </div>
-              <p className="text-sm text-muted-foreground mt-1">Used to convert MAL IDs to AniList IDs for streaming providers that need them.</p>
+              <p className="text-sm text-muted-foreground mt-1">Primary anime catalog API. Provides trending, search, details, and ID conversion. Fast single-query GraphQL with 5s timeout.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5 font-mono">graphql.anilist.co</span>
                 <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5">No data stored by smjStreamz</span>
@@ -276,9 +197,44 @@ export default function DocsPage() {
           </div>
           <div className="space-y-3">
             <ApiBlock
+              label="Trending Anime (paginated)"
+              url='POST https://graphql.anilist.co  Body: query { Page(page:1,perPage:24) { media(type:ANIME,sort:TRENDING_DESC) { id idMal title { english romaji } coverImage { large } averageScore seasonYear format status } } }'
+              response="Returns: {data: {Page: {media: [{id, idMal, title, coverImage, averageScore, seasonYear, format, status}]}}}"
+            />
+            <ApiBlock
+              label="Search Anime"
+              url='POST https://graphql.anilist.co  Body: query { Page(page:1,perPage:24) { media(type:ANIME,search:"query",sort:SEARCH_MATCH) { ... } } }'
+              response="Same shape as trending. Supports format and status filters."
+            />
+            <ApiBlock
               label="MAL -> AniList ID conversion"
               url='POST https://graphql.anilist.co  Body: {"query": "query($malId:Int){Media(idMal:$malId,type:ANIME){id}}", "variables": {"malId": 1}}'
               response="Returns: {data: {Media: {id: 1}}}"
+            />
+          </div>
+        </div>
+
+        {/* Jikan (detail pages only) */}
+        <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 space-y-4">
+          <div className="flex items-start gap-4">
+            <ApiIcon letter="Jk" color="violet" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="text-lg font-semibold text-foreground">Jikan API (MyAnimeList)</h3>
+                <span className="rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 text-xs font-medium">Free &mdash; No Key &mdash; CORS OK</span>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">Used for anime detail pages only (synopsis, relations, recommendations). Rate limit: ~3 req/sec.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5 font-mono">api.jikan.moe/v4</span>
+                <span className="text-[10px] text-muted-foreground bg-black/[0.04] dark:bg-white/[0.04] rounded-md px-2 py-0.5">No data stored by smjStreamz</span>
+              </div>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <ApiBlock
+              label="Anime Full Details"
+              url="GET https://api.jikan.moe/v4/anime/{mal_id}/full"
+              response="Returns: {data: {title, synopsis, score, episodes, status, genres[], relations[], ...}}"
             />
           </div>
         </div>

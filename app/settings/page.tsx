@@ -118,6 +118,20 @@ export default function SettingsPage() {
       </section>
 
       <section className="mt-12 space-y-4">
+        <h2 className="text-xl font-bold">API & Data Sources</h2>
+        <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 text-sm text-muted-foreground space-y-3">
+          <p>smjStreamz uses these APIs — no API keys required:</p>
+          <ul className="ml-5 list-disc space-y-1.5">
+            <li><strong className="text-foreground/80">AniList GraphQL</strong> — Anime metadata, search, trending & currently airing</li>
+            <li><strong className="text-foreground/80">MangaDex</strong> — Manga browsing, chapter reading (proxied)</li>
+            <li><strong className="text-foreground/80">ComicK</strong> — Comics browsing, search & reading</li>
+            <li><strong className="text-foreground/80">Curated Lists</strong> — Movies & TV shows with TMDB CDN posters (no API key)</li>
+            <li><strong className="text-foreground/80">NovelFire / FreeWebNovel / NovelBin</strong> — Light novel chapter sources</li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="mt-12 space-y-4">
         <h2 className="text-xl font-bold">How to Add a Provider</h2>
         <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 text-sm text-muted-foreground space-y-3">
           <p>

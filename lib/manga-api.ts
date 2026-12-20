@@ -278,20 +278,28 @@ function comickCoverUrl(key: string | undefined): string | undefined {
 }
 
 export async function getComicKBrowse(cursor?: string): Promise<{ items: MangaItem[]; nextCursor: string | null }> {
-  const params = new URLSearchParams({ page: "1", limit: "30" });
-  if (cursor) params.set("cursor", cursor);
+  const pageNum = cursor ? parseInt(cursor, 10) : 1;
+  const params = new URLSearchParams({ page: String(pageNum), limit: "20", sort: "follow" });
   const res = await timedFetch(`${COMICK_API}/search?${params}`);
   if (!res.ok) throw new Error("ComicK browse failed");
-  const raw = await res.json();
-  const data = raw.data || [];
-  const items: MangaItem[] = (Array.isArray(data) ? data : []).map((c: any) => ({
+  let data: any[];
+  try {
+    const raw = await res.text();
+    const parsed = JSON.parse(raw);
+    data = parsed.data || parsed;
+  } catch {
+    data = [];
+  }
+  if (!Array.isArray(data)) data = [];
+  const items: MangaItem[] = data.map((c: any) => ({
     id: c.slug || c.hid,
     title: c.title || c.slug || "Untitled",
     image: comickCoverUrl(c.default_thumbnail || c.md_covers?.[0]?.b2key),
     status: comickStatus(c.status),
     description: stripHtml(c.parsed_description || c.description),
   }));
-  return { items, nextCursor: raw.next_cursor || null };
+  const nextCursor = items.length >= 20 ? String(pageNum + 1) : null;
+  return { items, nextCursor };
 }
 
 export function searchComicK(query: string, page = 1): Promise<MangaItem[]> {
