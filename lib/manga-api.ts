@@ -196,18 +196,29 @@ async function fetchMangaDexChapters(mangaId: string): Promise<ChapterItem[]> {
 }
 
 export function getMangaDexInfo(mangaId: string): Promise<MangaDetail> {
-  return cached(`mdx-info-${mangaId}`, () => withOverallTimeout(_getMangaDexInfo(mangaId), 15000), 10 * 60 * 1000);
+  return cached(`mdx-info-${mangaId}`, () => withOverallTimeout(_getMangaDexInfo(mangaId), 12000), 10 * 60 * 1000);
 }
 
 async function _getMangaDexInfo(mangaId: string): Promise<MangaDetail> {
-  const [infoRes, chapters] = await Promise.all([
-    timedFetch(`${MANGADEX_API}/manga/${mangaId}?${MDX_INCLUDES}`),
+  const [infoResult, chaptersResult] = await Promise.allSettled([
+    timedFetch(`${MANGADEX_API}/manga/${mangaId}?${MDX_INCLUDES}`).then(async (res) => {
+      if (!res.ok) throw new Error("MangaDex info fetch failed");
+      return res.json();
+    }),
     fetchMangaDexChapters(mangaId),
   ]);
 
-  if (!infoRes.ok) throw new Error("MangaDex info fetch failed");
-  const info = await infoRes.json();
-  const manga = info.data;
+  const chapters = chaptersResult.status === "fulfilled" ? chaptersResult.value : [];
+
+  if (infoResult.status !== "fulfilled") {
+    return {
+      id: mangaId,
+      title: mangaId,
+      chapters,
+    };
+  }
+
+  const manga = infoResult.value.data;
   const attrs = manga.attributes;
 
   const authors = manga.relationships
@@ -356,7 +367,7 @@ async function fetchComicKChapters(slug: string): Promise<ChapterItem[]> {
 }
 
 export function getComicKInfo(slug: string): Promise<MangaDetail> {
-  return cached(`ck-info-${slug}`, () => withOverallTimeout(_getComicKInfo(slug), 15000), 10 * 60 * 1000);
+  return cached(`ck-info-${slug}`, () => withOverallTimeout(_getComicKInfo(slug), 12000), 10 * 60 * 1000);
 }
 
 function slugToSearchQuery(slug: string): string {
@@ -366,14 +377,16 @@ function slugToSearchQuery(slug: string): string {
 async function _getComicKInfo(slug: string): Promise<MangaDetail> {
   const searchQuery = slugToSearchQuery(slug);
 
-  const [searchRes, chapters] = await Promise.all([
+  const [searchResult, chaptersResult] = await Promise.allSettled([
     timedFetch(`${COMICK_API}/search?q=${encodeURIComponent(searchQuery)}`),
     fetchComicKChapters(slug),
   ]);
 
+  const chapters = chaptersResult.status === "fulfilled" ? chaptersResult.value : [];
+
   let comic: any = null;
-  if (searchRes.ok) {
-    const raw = await searchRes.json();
+  if (searchResult.status === "fulfilled" && searchResult.value.ok) {
+    const raw = await searchResult.value.json();
     const data = raw.data || raw;
     if (Array.isArray(data)) {
       comic = data.find((c: any) => c.slug === slug) || data[0];
