@@ -27,6 +27,7 @@ export default function TvPage() {
       list = list.filter((s) => s.title.toLowerCase().includes(q));
     }
     if (tab === "latest") {
+      list = list.filter((s) => s.year >= 2022);
       list.sort((a, b) => b.year - a.year);
     } else if (tab === "top_rated") {
       list.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));

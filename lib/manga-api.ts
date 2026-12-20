@@ -1,7 +1,7 @@
 import { cached } from "./cache";
 
 const MANGADEX_API = typeof window !== "undefined" ? "/api/mangadex" : "https://api.mangadex.org";
-const COMICK_API = "https://comick.art/api";
+const COMICK_API = typeof window !== "undefined" ? "/api/comick" : "https://comick.art/api";
 const FETCH_TIMEOUT = 6000;
 
 function timedFetch(url: string, init?: RequestInit): Promise<Response> {

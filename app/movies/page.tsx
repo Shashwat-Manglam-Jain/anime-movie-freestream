@@ -27,6 +27,7 @@ export default function MoviesPage() {
       list = list.filter((m) => m.title.toLowerCase().includes(q));
     }
     if (tab === "latest") {
+      list = list.filter((m) => m.year >= 2022);
       list.sort((a, b) => b.year - a.year);
     } else if (tab === "top_rated") {
       list.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));

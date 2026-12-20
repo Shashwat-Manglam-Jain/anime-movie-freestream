@@ -39,7 +39,7 @@ const NF_BASE = "https://novelfire.net";
 
 async function nfFetchHTML(url: string): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetch(url, {
       headers: {
@@ -262,7 +262,7 @@ const FWN_BASE = "https://freewebnovel.com";
 
 async function fwnFetchHTML(url: string): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetch(url, {
       headers: {
@@ -661,18 +661,14 @@ async function nbReadChapter(chapterId: string) {
 
 async function tryAllSources(q: string): Promise<{ id: string; title: string; image?: string }[]> {
   try {
-    const results = await nfSearchNovels(q);
-    if (results.length > 0) return results;
-  } catch {}
-  try {
-    const results = await fwnSearchNovels(q);
-    if (results.length > 0) return results;
-  } catch {}
-  try {
-    const results = await nbSearchNovels(q);
-    if (results.length > 0) return results;
-  } catch {}
-  return [];
+    return await Promise.any(
+      [() => nfSearchNovels(q), () => fwnSearchNovels(q), () => nbSearchNovels(q)].map(fn =>
+        fn().then(r => { if (r.length === 0) throw new Error("empty"); return r; })
+      )
+    );
+  } catch {
+    return [];
+  }
 }
 
 function hasRelevantResult(results: { title: string }[], query: string): boolean {
@@ -705,44 +701,38 @@ async function searchNovels(query: string) {
 
 async function getNovelInfo(slug: string) {
   try {
-    return await nfGetNovelInfo(slug);
-  } catch {}
-  try {
-    return await fwnGetNovelInfo(slug);
-  } catch {}
-  try {
-    return await nbGetNovelInfo(slug);
-  } catch {}
-  return { id: slug, title: slug, source: "none" };
+    return await Promise.any([
+      nfGetNovelInfo(slug),
+      fwnGetNovelInfo(slug),
+      nbGetNovelInfo(slug),
+    ]);
+  } catch {
+    return { id: slug, title: slug, source: "none" };
+  }
 }
 
 async function getChapters(slug: string) {
   try {
-    const chapters = await nfGetChapters(slug);
-    if (chapters.length > 0) return chapters;
-  } catch {}
-  try {
-    const chapters = await fwnGetChapters(slug);
-    if (chapters.length > 0) return chapters;
-  } catch {}
-  try {
-    const chapters = await nbGetChapters(slug);
-    if (chapters.length > 0) return chapters;
-  } catch {}
-  return [];
+    return await Promise.any(
+      [() => nfGetChapters(slug), () => fwnGetChapters(slug), () => nbGetChapters(slug)].map(fn =>
+        fn().then(chs => { if (chs.length === 0) throw new Error("empty"); return chs; })
+      )
+    );
+  } catch {
+    return [];
+  }
 }
 
 async function readChapter(chapterId: string) {
   try {
-    return await nfReadChapter(chapterId);
-  } catch {}
-  try {
-    return await fwnReadChapter(chapterId);
-  } catch {}
-  try {
-    return await nbReadChapter(chapterId);
-  } catch {}
-  return { title: "Chapter", content: "Content not available from any source.", source: "none" };
+    return await Promise.any([
+      nfReadChapter(chapterId),
+      fwnReadChapter(chapterId),
+      nbReadChapter(chapterId),
+    ]);
+  } catch {
+    return { title: "Chapter", content: "Content not available from any source.", source: "none" };
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════

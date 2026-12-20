@@ -134,48 +134,6 @@ export const ALL_PROVIDERS: StreamProvider[] = [
   },
   // ── Movie & TV Providers ──
   {
-    id: "videasy",
-    name: "Videasy",
-    url: "https://player.videasy.to",
-    types: ["movie", "tv"],
-    free: true,
-    requiresKey: false,
-    notes: "Clean player with auto quality and language detection.",
-    enabled: true,
-    buildMovieUrl: (tmdbId) =>
-      `https://player.videasy.to/movie/${tmdbId}`,
-    buildTvUrl: (tmdbId, season, episode) =>
-      `https://player.videasy.to/tv/${tmdbId}/${season}/${episode}`,
-  },
-  {
-    id: "vidsrcpm",
-    name: "VidSrc",
-    url: "https://vidsrc.pm",
-    types: ["movie", "tv"],
-    free: true,
-    requiresKey: false,
-    notes: "Multi-source player with built-in quality selector and subtitles.",
-    enabled: true,
-    buildMovieUrl: (tmdbId) =>
-      `https://vidsrc.pm/embed/movie/${tmdbId}`,
-    buildTvUrl: (tmdbId, season, episode) =>
-      `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`,
-  },
-  {
-    id: "vidlink",
-    name: "VidLink Pro",
-    url: "https://vidlink.pro",
-    types: ["movie", "tv"],
-    free: true,
-    requiresKey: false,
-    notes: "Fast HD embeds with minimal ads.",
-    enabled: true,
-    buildMovieUrl: (tmdbId) =>
-      `https://vidlink.pro/movie/${tmdbId}`,
-    buildTvUrl: (tmdbId, season, episode) =>
-      `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}`,
-  },
-  {
     id: "autoembed",
     name: "AutoEmbed",
     url: "https://autoembed.co",
@@ -204,6 +162,20 @@ export const ALL_PROVIDERS: StreamProvider[] = [
       `https://www.2embed.cc/embedtv/${tmdbId}&s=${season}&e=${episode}`,
   },
   {
+    id: "videasy",
+    name: "Videasy",
+    url: "https://player.videasy.to",
+    types: ["movie", "tv"],
+    free: true,
+    requiresKey: false,
+    notes: "Clean player with auto quality and language detection.",
+    enabled: true,
+    buildMovieUrl: (tmdbId) =>
+      `https://player.videasy.to/movie/${tmdbId}`,
+    buildTvUrl: (tmdbId, season, episode) =>
+      `https://player.videasy.to/tv/${tmdbId}/${season}/${episode}`,
+  },
+  {
     id: "embed-su",
     name: "Embed.su",
     url: "https://embed.su",
@@ -216,6 +188,34 @@ export const ALL_PROVIDERS: StreamProvider[] = [
       `https://embed.su/embed/movie/${tmdbId}`,
     buildTvUrl: (tmdbId, season, episode) =>
       `https://embed.su/embed/tv/${tmdbId}/${season}/${episode}`,
+  },
+  {
+    id: "vidsrcpm",
+    name: "VidSrc",
+    url: "https://vidsrc.pm",
+    types: ["movie", "tv"],
+    free: true,
+    requiresKey: false,
+    notes: "Multi-source player with built-in quality selector and subtitles.",
+    enabled: true,
+    buildMovieUrl: (tmdbId) =>
+      `https://vidsrc.pm/embed/movie/${tmdbId}`,
+    buildTvUrl: (tmdbId, season, episode) =>
+      `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`,
+  },
+  {
+    id: "vidlink",
+    name: "VidLink Pro",
+    url: "https://vidlink.pro",
+    types: ["movie", "tv"],
+    free: true,
+    requiresKey: false,
+    notes: "Fast HD embeds with minimal ads.",
+    enabled: true,
+    buildMovieUrl: (tmdbId) =>
+      `https://vidlink.pro/movie/${tmdbId}`,
+    buildTvUrl: (tmdbId, season, episode) =>
+      `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}`,
   },
 ];
 
