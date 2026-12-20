@@ -590,8 +590,7 @@ export default function DocsPage() {
         <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border border-border p-6 text-sm text-muted-foreground">
           <ul className="space-y-2 ml-5 list-disc">
             <li><strong className="text-foreground/70">In-memory cache</strong> -- All manga/comics API calls cached 5min (search, browse) or 10min (details). Shared across components via lib/cache.ts</li>
-            <li><strong className="text-foreground/70">Anikoto</strong> -- 5 minutes (Next.js ISR)</li>
-            <li><strong className="text-foreground/70">Jikan</strong> -- Rate limited at ~3 req/sec, search cached 1min, others 1hr</li>
+            <li><strong className="text-foreground/70">AniList</strong> -- 5s timeout per query, server-side rendering with Next.js caching</li>
             <li><strong className="text-foreground/70">Movies/TV</strong> -- Static curated data, zero API calls</li>
             <li><strong className="text-foreground/70">Client state</strong> -- Watchlist, continue watching/reading, server preference all in localStorage</li>
           </ul>
