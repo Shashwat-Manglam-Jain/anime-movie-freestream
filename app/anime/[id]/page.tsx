@@ -14,8 +14,22 @@ export default async function AnimeDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { data } = await getSeries(Number(id));
-  const { anime, episodes } = data;
+  let seriesData: Awaited<ReturnType<typeof getSeries>> | null = null;
+  try {
+    seriesData = await getSeries(Number(id));
+  } catch {}
+
+  const anime = seriesData?.data.anime ?? null;
+  const episodes = seriesData?.data.episodes ?? [];
+
+  if (!anime) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold">Anime Not Found</h1>
+        <p className="mt-2 text-muted-foreground">Could not load anime details. The server may be unavailable.</p>
+      </div>
+    );
+  }
 
   let relations: Awaited<ReturnType<typeof getAnimeFullDetail>>["relations"] = [];
   let anilistEpCount = 0;

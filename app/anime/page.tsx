@@ -41,19 +41,33 @@ export default async function AnimePage({
   let initialHasMore = false;
 
   if (filter === "all") {
-    const data = await getRecentAnime(1, 24);
-    initialItems = data.data.map((a) => ({
-      id: String(a.id),
-      title: a.title,
-      poster: a.poster,
-      score: a.score,
-      year: a.year,
-      genres: a.terms_by_type?.genre || [],
-      href: `/anime/${a.id}`,
-      hasSub: !!a.is_sub,
-      hasDub: !!a.is_dub,
-    }));
-    initialHasMore = 1 < data.pagination.total_pages;
+    try {
+      const data = await getRecentAnime(1, 24);
+      initialItems = data.data.map((a) => ({
+        id: String(a.id),
+        title: a.title,
+        poster: a.poster,
+        score: a.score,
+        year: a.year,
+        genres: a.terms_by_type?.genre || [],
+        href: `/anime/${a.id}`,
+        hasSub: !!a.is_sub,
+        hasDub: !!a.is_dub,
+      }));
+      initialHasMore = 1 < data.pagination.total_pages;
+    } catch {
+      const fallback = await getTrendingAnime(1, 24);
+      initialItems = fallback.data.map((a) => ({
+        id: String(a.mal_id),
+        title: a.title,
+        poster: a.images.jpg.large_image_url,
+        score: a.score,
+        year: a.year,
+        genres: a.genres.map((g) => g.name),
+        href: `/watch/mal/${a.mal_id}/1/sub`,
+      }));
+      initialHasMore = fallback.pagination.has_next_page;
+    }
   } else {
     const anilistFormat =
       filter === "series" ? "TV" as const : filter === "movie" ? "MOVIE" as const : undefined;

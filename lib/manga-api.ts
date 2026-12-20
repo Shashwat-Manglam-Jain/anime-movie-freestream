@@ -2,10 +2,19 @@ import { cached } from "./cache";
 
 const MANGADEX_API = typeof window !== "undefined" ? "/api/mangadex" : "https://api.mangadex.org";
 const COMICK_API = "https://comick.art/api";
-const FETCH_TIMEOUT = 8000;
+const FETCH_TIMEOUT = 6000;
 
 function timedFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+}
+
+function withOverallTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Overall timeout")), ms)
+    ),
+  ]);
 }
 
 export interface MangaItem {
@@ -150,12 +159,17 @@ export function getMangaDexRecentlyAdded(page = 1, englishOnly = true): Promise<
 async function fetchMangaDexChapters(mangaId: string): Promise<ChapterItem[]> {
   const chapters: ChapterItem[] = [];
   let offset = 0;
-  const limit = 96;
+  const limit = 100;
 
   while (true) {
-    const res = await timedFetch(
-      `${MANGADEX_API}/manga/${mangaId}/feed?offset=${offset}&limit=${limit}&order[volume]=desc&order[chapter]=desc&translatedLanguage[]=en`
-    );
+    let res: Response;
+    try {
+      res = await timedFetch(
+        `${MANGADEX_API}/manga/${mangaId}/feed?offset=${offset}&limit=${limit}&order[volume]=desc&order[chapter]=desc&translatedLanguage[]=en`
+      );
+    } catch {
+      break;
+    }
     if (!res.ok) break;
     const data = await res.json();
     const items = data.data || [];
@@ -175,14 +189,14 @@ async function fetchMangaDexChapters(mangaId: string): Promise<ChapterItem[]> {
 
     if (items.length < limit) break;
     offset += limit;
-    if (offset > 500) break;
+    if (offset > 300) break;
   }
 
   return chapters;
 }
 
 export function getMangaDexInfo(mangaId: string): Promise<MangaDetail> {
-  return cached(`mdx-info-${mangaId}`, () => _getMangaDexInfo(mangaId), 10 * 60 * 1000);
+  return cached(`mdx-info-${mangaId}`, () => withOverallTimeout(_getMangaDexInfo(mangaId), 15000), 10 * 60 * 1000);
 }
 
 async function _getMangaDexInfo(mangaId: string): Promise<MangaDetail> {
@@ -335,14 +349,14 @@ async function fetchComicKChapters(slug: string): Promise<ChapterItem[]> {
     if (pagination && page >= pagination.last_page) break;
     if (!pagination && items.length < 50) break;
     page++;
-    if (page > 30) break;
+    if (page > 10) break;
   }
 
   return chapters;
 }
 
 export function getComicKInfo(slug: string): Promise<MangaDetail> {
-  return cached(`ck-info-${slug}`, () => _getComicKInfo(slug), 10 * 60 * 1000);
+  return cached(`ck-info-${slug}`, () => withOverallTimeout(_getComicKInfo(slug), 15000), 10 * 60 * 1000);
 }
 
 function slugToSearchQuery(slug: string): string {
