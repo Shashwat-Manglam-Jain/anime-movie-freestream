@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
-  getPopularNovelsPaginated,
   searchAllSources,
   type NormalizedNovel,
 } from "@/lib/novel-api";
@@ -23,7 +22,6 @@ export default function LightNovelsPage() {
   const loadingRef = useRef(false);
   const initializedRef = useRef(false);
 
-  // Fetch a page of novels from AniList
   const fetchPage = useCallback(async (page: number, isInitial: boolean) => {
     if (loadingRef.current) return;
     loadingRef.current = true;
@@ -35,11 +33,14 @@ export default function LightNovelsPage() {
     }
 
     try {
-      const { novels, hasNext } = await getPopularNovelsPaginated(page);
+      const res = await fetch(`/api/novels?action=browse&page=${page}`);
+      if (!res.ok) throw new Error("Failed to fetch novels");
+      const data = await res.json();
+      const novels: NormalizedNovel[] = data.novels || [];
+      const hasNext: boolean = data.hasNext || false;
 
       setBrowse((prev) => {
         if (isInitial) return novels;
-        // Deduplicate by ID when appending
         const existingIds = new Set(prev.map((n) => n.id));
         const unique = novels.filter((n) => !existingIds.has(n.id));
         return [...prev, ...unique];

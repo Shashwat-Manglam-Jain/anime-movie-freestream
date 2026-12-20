@@ -745,6 +745,55 @@ export async function GET(req: NextRequest) {
 
   try {
     switch (action) {
+      case "browse": {
+        const page = parseInt(sp.get("page") || "1", 10);
+        const perPage = 30;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const res = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query: `query ($page: Int, $perPage: Int) {
+                Page(page: $page, perPage: $perPage) {
+                  pageInfo { hasNextPage }
+                  media(type: MANGA, format: NOVEL, sort: POPULARITY_DESC) {
+                    id title { english romaji } description coverImage { large }
+                    status chapters genres averageScore
+                  }
+                }
+              }`,
+              variables: { page, perPage },
+            }),
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          if (!res.ok) return Response.json({ error: "AniList error" }, { status: 502 });
+          const json = await res.json();
+          const media = json.data?.Page?.media || [];
+          const hasNext = json.data?.Page?.pageInfo?.hasNextPage || false;
+          const novels = media.map((m: any) => ({
+            id: String(m.id),
+            title: m.title?.english || m.title?.romaji || "Unknown",
+            titleAlt: m.title?.romaji && m.title?.english && m.title.romaji !== m.title.english ? m.title.romaji : null,
+            image: m.coverImage?.large || null,
+            score: m.averageScore ? m.averageScore / 10 : null,
+            chapters: m.chapters,
+            status: m.status,
+            description: m.description ? m.description.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "") : null,
+            genres: m.genres || [],
+            source: "anilist",
+          }));
+          return Response.json({ novels, hasNext }, {
+            headers: { "Cache-Control": "public, max-age=300" },
+          });
+        } catch {
+          clearTimeout(timer);
+          return Response.json({ error: "AniList timeout" }, { status: 502 });
+        }
+      }
+
       case "search": {
         const q = sp.get("q");
         if (!q) return Response.json({ error: "Missing q" }, { status: 400 });
