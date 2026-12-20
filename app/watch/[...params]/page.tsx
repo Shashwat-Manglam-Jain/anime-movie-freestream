@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getSeries } from "@/lib/anikoto";
-import { getAnimeById, getAnimeRelations, getAnimeRecommendations, getAnimeEpisodeCount, getAnimeSeasonChain } from "@/lib/jikan";
+import { getAnimeFullDetail } from "@/lib/anilist";
 import type { SeasonEntry } from "@/lib/jikan";
 import { Badge } from "@/components/ui/badge";
 import { EpisodeList } from "@/components/episode-list";
@@ -52,30 +52,25 @@ export default async function WatchPage({
   let prevHref: string | null = null;
   let nextHref: string | null = null;
 
-  let seriesData = null;
-  if (animeId) {
-    try {
-      seriesData = await getSeries(Number(animeId));
-    } catch {}
-  }
+  const malIdNum = malId ? Number(malId) : null;
 
-  let jikanAnime = null;
-  let relations: Awaited<ReturnType<typeof getAnimeRelations>> = [];
-  let recommendations: Awaited<ReturnType<typeof getAnimeRecommendations>> = [];
-  let seasonChain: SeasonEntry[] = [];
-  if (type === "mal" && malId) {
-    const malIdNum = Number(malId);
-    const [animeResult, relationsResult, recsResult, seasonChainResult] = await Promise.allSettled([
-      getAnimeById(malIdNum),
-      getAnimeRelations(malIdNum),
-      getAnimeRecommendations(malIdNum),
-      getAnimeSeasonChain(malIdNum),
-    ]);
-    if (animeResult.status === "fulfilled") jikanAnime = animeResult.value;
-    if (relationsResult.status === "fulfilled") relations = relationsResult.value;
-    if (recsResult.status === "fulfilled") recommendations = recsResult.value;
-    if (seasonChainResult.status === "fulfilled") seasonChain = seasonChainResult.value;
-  }
+  const seriesPromise = animeId
+    ? getSeries(Number(animeId)).catch(() => null)
+    : Promise.resolve(null);
+
+  const anilistPromise = malIdNum
+    ? getAnimeFullDetail({ malId: malIdNum }).catch(() => null)
+    : Promise.resolve(null);
+
+  const [seriesData, anilistDetail] = await Promise.all([
+    seriesPromise,
+    anilistPromise,
+  ]);
+
+  const anilistAnime = anilistDetail?.anime ?? null;
+  const relations = anilistDetail?.relations ?? [];
+  const recommendations = anilistDetail?.recommendations ?? [];
+  const seasonChain: SeasonEntry[] = anilistDetail?.seasonChain ?? [];
 
   if (type === "mal" && malEp) {
     const epNum = Number(malEp);
@@ -84,7 +79,7 @@ export default async function WatchPage({
     }
     const totalEps = seriesData
       ? seriesData.data.episodes.length
-      : jikanAnime?.episodes || null;
+      : anilistAnime?.episodes || null;
     if (totalEps && epNum < totalEps) {
       nextHref = `/watch/mal/${segments[1]}/${epNum + 1}/${lang}`;
     } else if (!totalEps) {
@@ -106,46 +101,27 @@ export default async function WatchPage({
   }
 
   const anime = seriesData?.data.anime;
-  const title = anime?.title || jikanAnime?.title || "Anime";
-  const poster = anime?.poster || jikanAnime?.images.jpg.large_image_url || "";
-  const bannerImage = anime?.background_image || jikanAnime?.images.jpg.large_image_url || "";
-  const synopsis = anime?.description || jikanAnime?.synopsis || "";
+  const title = anime?.title || anilistAnime?.title || "Anime";
+  const poster = anime?.poster || anilistAnime?.images.jpg.large_image_url || "";
+  const bannerImage = anime?.background_image || anilistAnime?.images.jpg.large_image_url || "";
+  const synopsis = anime?.description || anilistAnime?.synopsis || "";
   const displayEp = currentEp || malEp || "1";
 
-  let malTotalEps = jikanAnime?.episodes
+  let malTotalEps = anilistAnime?.episodes
     || (seriesData ? seriesData.data.episodes.length : 0)
     || 0;
 
-  if (!malTotalEps && malId) {
-    try {
-      malTotalEps = await getAnimeEpisodeCount(Number(malId));
-    } catch {}
-  }
   if (!malTotalEps) {
     malTotalEps = Math.max(Number(malEp) || 1, 24);
   }
 
-  let anilistId: string | null = seriesData?.data.anime.ani_id || null;
-  if (!anilistId && malId) {
-    try {
-      const aniRes = await fetch("https://graphql.anilist.co", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: "query($malId:Int){Media(idMal:$malId,type:ANIME){id}}",
-          variables: { malId: Number(malId) },
-        }),
-      });
-      const aniData = await aniRes.json();
-      const id = aniData?.data?.Media?.id;
-      if (id) anilistId = String(id);
-    } catch {}
-  }
+  let anilistId: string | null = seriesData?.data.anime.ani_id
+    || (anilistDetail ? String(anilistDetail.anilistId) : null);
 
-  const score = anime?.score || jikanAnime?.score;
-  const status = anime?.status || jikanAnime?.status;
-  const year = anime?.year || jikanAnime?.year;
-  const genres = anime?.terms_by_type?.genre || jikanAnime?.genres?.map((g: any) => g.name) || [];
+  const score = anime?.score || anilistAnime?.score;
+  const status = anime?.status || anilistAnime?.status;
+  const year = anime?.year || anilistAnime?.year;
+  const genres = anime?.terms_by_type?.genre || anilistAnime?.genres?.map((g: any) => g.name) || [];
 
   return (
     <div>
@@ -210,14 +186,14 @@ export default async function WatchPage({
                   {year}
                 </Badge>
               )}
-              {jikanAnime?.type && (
+              {anilistAnime?.type && (
                 <Badge variant="outline" className="border-border">
-                  {jikanAnime.type}
+                  {anilistAnime.type}
                 </Badge>
               )}
-              {jikanAnime?.episodes && (
+              {anilistAnime?.episodes && (
                 <Badge variant="outline" className="border-border">
-                  {jikanAnime.episodes} eps
+                  {anilistAnime.episodes} eps
                 </Badge>
               )}
               {anime?.rating && (

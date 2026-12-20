@@ -13,11 +13,12 @@ interface TmdbItem {
   overview: string | null;
 }
 
-type Tab = "popular" | "trending" | "top_rated";
+type Tab = "popular" | "trending" | "top_rated" | "on_the_air";
 
 const TABS: { label: string; value: Tab }[] = [
   { label: "Popular", value: "popular" },
   { label: "Trending", value: "trending" },
+  { label: "On The Air", value: "on_the_air" },
   { label: "Top Rated", value: "top_rated" },
 ];
 

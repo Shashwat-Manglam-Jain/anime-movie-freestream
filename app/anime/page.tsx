@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getRecentAnime } from "@/lib/anikoto";
-import { getTopAnime } from "@/lib/jikan";
+import { getTrendingAnime } from "@/lib/anilist";
 import { AnimeInfiniteGrid } from "@/components/anime-infinite-grid";
 
-type AnimeFilter = "all" | "top" | "series" | "movie";
+type AnimeFilter = "all" | "top" | "latest" | "series" | "movie";
 
 interface GridItem {
   id: string;
@@ -25,12 +25,13 @@ export default async function AnimePage({
 }) {
   const { type: typeParam } = await searchParams;
   const filter: AnimeFilter =
-    typeParam === "top" || typeParam === "series" || typeParam === "movie"
+    typeParam === "top" || typeParam === "latest" || typeParam === "series" || typeParam === "movie"
       ? typeParam
       : "all";
 
   const filters: { label: string; value: AnimeFilter }[] = [
     { label: "All", value: "all" },
+    { label: "Latest", value: "latest" },
     { label: "Top Rated", value: "top" },
     { label: "TV Series", value: "series" },
     { label: "Movies", value: "movie" },
@@ -54,9 +55,10 @@ export default async function AnimePage({
     }));
     initialHasMore = 1 < data.pagination.total_pages;
   } else {
-    const jikanType =
-      filter === "series" ? "tv" : filter === "movie" ? "movie" : undefined;
-    const data = await getTopAnime(1, 24, jikanType);
+    const anilistFormat =
+      filter === "series" ? "TV" as const : filter === "movie" ? "MOVIE" as const : undefined;
+    const anilistStatus = filter === "latest" ? "RELEASING" as const : undefined;
+    const data = await getTrendingAnime(1, 24, anilistFormat, anilistStatus);
     initialItems = data.data.map((a) => ({
       id: String(a.mal_id),
       title: a.title,
@@ -72,6 +74,7 @@ export default async function AnimePage({
 
   const headings: Record<AnimeFilter, { title: string; desc: string }> = {
     all: { title: "Anime", desc: "Browse recently updated anime series and movies" },
+    latest: { title: "Latest Anime", desc: "Recently updated anime" },
     top: { title: "Top Rated Anime", desc: "Highest rated anime of all time" },
     series: { title: "Anime TV Series", desc: "Top rated anime TV series" },
     movie: { title: "Anime Movies", desc: "Top rated anime movies" },

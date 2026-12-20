@@ -5,6 +5,8 @@ const ALLOWED_HOSTS = [
   "comicknew.pictures",
   "comick.pictures",
   "comic.comick.pictures",
+  "uploads.mangadex.org",
+  "mangadex.org",
 ];
 
 export async function GET(req: NextRequest) {
@@ -25,8 +27,11 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    const referer = parsed.hostname.includes("mangadex")
+      ? "https://mangadex.org"
+      : "https://comick.art";
     const res = await fetch(url, {
-      headers: { Referer: "https://comick.art" },
+      headers: { Referer: referer },
     });
 
     if (!res.ok) {

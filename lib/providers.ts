@@ -23,7 +23,31 @@ export interface StreamProvider {
 }
 
 export const ALL_PROVIDERS: StreamProvider[] = [
-  // ── Anime Embed Providers (fallback order: 1→2→3→4) ──
+  // ── Anime Embed Providers ──
+  {
+    id: "anipm",
+    name: "AniPM",
+    url: "https://ani.pm",
+    types: ["anime"],
+    free: true,
+    requiresKey: false,
+    notes: "AniPM embed — fast, large library, sub/dub.",
+    enabled: true,
+    buildAnimeAnilistUrl: (anilistId, episode, lang) =>
+      `https://ani.pm/embed/ani/${anilistId}/${episode}/${lang}`,
+  },
+  {
+    id: "betacno",
+    name: "Beta CNO",
+    url: "https://beta.cno.to",
+    types: ["anime"],
+    free: true,
+    requiresKey: false,
+    notes: "Beta CNO player — AniList-based, alternate CDN.",
+    enabled: true,
+    buildAnimeAnilistUrl: (anilistId, episode, _lang) =>
+      `https://beta.cno.to/watch/-${anilistId}?ep=${episode}`,
+  },
   {
     id: "megaplay",
     name: "MegaPlay",
@@ -84,6 +108,30 @@ export const ALL_PROVIDERS: StreamProvider[] = [
     buildAnimeMalUrl: (malId, episode, lang) =>
       `https://player.videasy.to/anime/mal/${malId}/${episode}/${lang}`,
   },
+  {
+    id: "videasy-anime-ani",
+    name: "Videasy AL",
+    url: "https://player.videasy.to",
+    types: ["anime"],
+    free: true,
+    requiresKey: false,
+    notes: "Videasy anime player — supports AniList ID lookup.",
+    enabled: true,
+    buildAnimeAnilistUrl: (anilistId, episode, lang) =>
+      `https://player.videasy.to/anime/${anilistId}/${episode}/${lang}`,
+  },
+  {
+    id: "2embed-anime",
+    name: "2Embed",
+    url: "https://www.2embed.cc",
+    types: ["anime"],
+    free: true,
+    requiresKey: false,
+    notes: "2Embed anime — fast with multi-source fallback.",
+    enabled: true,
+    buildAnimeMalUrl: (malId, episode, _lang) =>
+      `https://www.2embed.cc/embedanime/mal/${malId}&ep=${episode}`,
+  },
   // ── Movie & TV Providers ──
   {
     id: "videasy",
@@ -140,6 +188,34 @@ export const ALL_PROVIDERS: StreamProvider[] = [
       `https://autoembed.co/movie/tmdb/${tmdbId}`,
     buildTvUrl: (tmdbId, season, episode) =>
       `https://autoembed.co/tv/tmdb/${tmdbId}-${season}-${episode}`,
+  },
+  {
+    id: "2embed",
+    name: "2Embed",
+    url: "https://www.2embed.cc",
+    types: ["movie", "tv"],
+    free: true,
+    requiresKey: false,
+    notes: "Fast multi-source embed player.",
+    enabled: true,
+    buildMovieUrl: (tmdbId) =>
+      `https://www.2embed.cc/embed/${tmdbId}`,
+    buildTvUrl: (tmdbId, season, episode) =>
+      `https://www.2embed.cc/embedtv/${tmdbId}&s=${season}&e=${episode}`,
+  },
+  {
+    id: "embed-su",
+    name: "Embed.su",
+    url: "https://embed.su",
+    types: ["movie", "tv"],
+    free: true,
+    requiresKey: false,
+    notes: "Clean embed player with quick loading.",
+    enabled: true,
+    buildMovieUrl: (tmdbId) =>
+      `https://embed.su/embed/movie/${tmdbId}`,
+    buildTvUrl: (tmdbId, season, episode) =>
+      `https://embed.su/embed/tv/${tmdbId}/${season}/${episode}`,
   },
 ];
 

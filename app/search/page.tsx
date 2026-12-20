@@ -79,13 +79,30 @@ export default function SearchPage() {
 
     if (needAnime) {
       promises.push(
-        fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=25`)
+        fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: `query($search:String,$page:Int){Page(page:$page,perPage:25){pageInfo{hasNextPage}media(search:$search,type:ANIME,sort:SEARCH_MATCH,isAdult:false){id idMal title{romaji english}coverImage{extraLarge large}format meanScore seasonYear genres}}}`,
+            variables: { search: query, page: 1 },
+          }),
+        })
           .then((r) => r.json())
-          .then((data) => {
-            const all = (data.data || []) as JikanAnime[];
-            setAnimeSeries(all.filter((a) => a.type !== "Movie"));
-            setAnimeMovies(all.filter((a) => a.type === "Movie"));
-            setAnimeHasMore(data.pagination?.has_next_page || false);
+          .then((json) => {
+            const media = (json.data?.Page?.media || []) as any[];
+            const all: JikanAnime[] = media.map((m: any) => ({
+              mal_id: m.idMal || m.id,
+              title: m.title.romaji,
+              title_english: m.title.english,
+              type: m.format || "TV",
+              score: m.meanScore ? m.meanScore / 10 : 0,
+              year: m.seasonYear || 0,
+              images: { webp: { large_image_url: m.coverImage.large }, jpg: { large_image_url: m.coverImage.large } },
+              genres: (m.genres || []).map((g: string) => ({ name: g })),
+            }));
+            setAnimeSeries(all.filter((a) => a.type !== "MOVIE"));
+            setAnimeMovies(all.filter((a) => a.type === "MOVIE"));
+            setAnimeHasMore(json.data?.Page?.pageInfo?.hasNextPage || false);
           })
           .catch(() => { setAnimeSeries([]); setAnimeMovies([]); })
       );
@@ -155,12 +172,29 @@ export default function SearchPage() {
     if (!q || !animeHasMore) return;
     const nextPage = animePage + 1;
     try {
-      const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=25&page=${nextPage}`);
-      const data = await res.json();
-      const all = (data.data || []) as JikanAnime[];
-      setAnimeSeries((prev) => [...prev, ...all.filter((a) => a.type !== "Movie")]);
-      setAnimeMovies((prev) => [...prev, ...all.filter((a) => a.type === "Movie")]);
-      setAnimeHasMore(data.pagination?.has_next_page || false);
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `query($search:String,$page:Int){Page(page:$page,perPage:25){pageInfo{hasNextPage}media(search:$search,type:ANIME,sort:SEARCH_MATCH,isAdult:false){id idMal title{romaji english}coverImage{extraLarge large}format meanScore seasonYear genres}}}`,
+          variables: { search: q, page: nextPage },
+        }),
+      });
+      const json = await res.json();
+      const media = (json.data?.Page?.media || []) as any[];
+      const all: JikanAnime[] = media.map((m: any) => ({
+        mal_id: m.idMal || m.id,
+        title: m.title.romaji,
+        title_english: m.title.english,
+        type: m.format || "TV",
+        score: m.meanScore ? m.meanScore / 10 : 0,
+        year: m.seasonYear || 0,
+        images: { webp: { large_image_url: m.coverImage.large }, jpg: { large_image_url: m.coverImage.large } },
+        genres: (m.genres || []).map((g: string) => ({ name: g })),
+      }));
+      setAnimeSeries((prev) => [...prev, ...all.filter((a) => a.type !== "MOVIE")]);
+      setAnimeMovies((prev) => [...prev, ...all.filter((a) => a.type === "MOVIE")]);
+      setAnimeHasMore(json.data?.Page?.pageInfo?.hasNextPage || false);
       setAnimePage(nextPage);
     } catch { /* ignore */ }
   }, [q, animePage, animeHasMore]);

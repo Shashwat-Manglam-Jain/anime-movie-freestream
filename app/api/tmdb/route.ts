@@ -7,10 +7,10 @@ function getApiKey(): string | null {
   return process.env.TMDB_API_KEY || null;
 }
 
-async function fetchWithRetry(url: string, retries = 2): Promise<Response> {
+async function fetchWithRetry(url: string, retries = 1): Promise<Response> {
   for (let i = 0; i <= retries; i++) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
       if (res.ok || i === retries) return res;
     } catch (e) {
       if (i === retries) throw e;
@@ -82,6 +82,10 @@ export async function GET(req: NextRequest) {
       url = `${TMDB_BASE}/trending/${type}/week?api_key=${key}&page=${page}`;
     } else if (action === "top_rated") {
       url = `${TMDB_BASE}/${type}/top_rated?api_key=${key}&page=${page}`;
+    } else if (action === "now_playing") {
+      url = `${TMDB_BASE}/${type}/now_playing?api_key=${key}&page=${page}`;
+    } else if (action === "on_the_air") {
+      url = `${TMDB_BASE}/${type}/on_the_air?api_key=${key}&page=${page}`;
     } else {
       url = `${TMDB_BASE}/${type}/popular?api_key=${key}&page=${page}`;
     }

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { getSeries } from "@/lib/anikoto";
-import { getAnimeRelations, getAnimeEpisodeCount, getAnimeSeasonChain } from "@/lib/jikan";
+import { getAnimeFullDetail } from "@/lib/anilist";
 import type { SeasonEntry } from "@/lib/jikan";
 import { Badge } from "@/components/ui/badge";
 import { EpisodeList } from "@/components/episode-list";
@@ -17,21 +17,19 @@ export default async function AnimeDetailPage({
   const { data } = await getSeries(Number(id));
   const { anime, episodes } = data;
 
-  let relations: Awaited<ReturnType<typeof getAnimeRelations>> = [];
-  let jikanEpCount = 0;
+  let relations: Awaited<ReturnType<typeof getAnimeFullDetail>>["relations"] = [];
+  let anilistEpCount = 0;
   let seasonChain: SeasonEntry[] = [];
   if (anime.mal_id) {
-    const [relResult, epCountResult, seasonChainResult] = await Promise.allSettled([
-      getAnimeRelations(Number(anime.mal_id)),
-      getAnimeEpisodeCount(Number(anime.mal_id)),
-      getAnimeSeasonChain(Number(anime.mal_id)),
-    ]);
-    if (relResult.status === "fulfilled") relations = relResult.value;
-    if (epCountResult.status === "fulfilled") jikanEpCount = epCountResult.value;
-    if (seasonChainResult.status === "fulfilled") seasonChain = seasonChainResult.value;
+    try {
+      const detail = await getAnimeFullDetail({ malId: Number(anime.mal_id) });
+      relations = detail.relations;
+      seasonChain = detail.seasonChain;
+      anilistEpCount = detail.anime.episodes || 0;
+    } catch {}
   }
 
-  const showMalGrid = anime.mal_id && jikanEpCount > episodes.length + 10;
+  const showMalGrid = anime.mal_id && anilistEpCount > episodes.length + 10;
 
   return (
     <div>
@@ -164,7 +162,7 @@ export default async function AnimeDetailPage({
           <div className="mt-12">
             <MalEpisodeGrid
               malId={anime.mal_id}
-              totalEpisodes={jikanEpCount}
+              totalEpisodes={anilistEpCount}
               currentEpisode={0}
               lang="sub"
             />

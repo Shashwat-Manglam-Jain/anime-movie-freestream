@@ -14,6 +14,7 @@ export async function GET(
   try {
     const res = await fetch(url.toString(), {
       headers: { "User-Agent": "AnimeApp/1.0" },
+      signal: AbortSignal.timeout(5000),
     });
     const data = await res.arrayBuffer();
     return new Response(data, {

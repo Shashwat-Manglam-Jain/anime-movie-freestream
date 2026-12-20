@@ -1,5 +1,5 @@
 import { getRecentAnime } from "@/lib/anikoto";
-import { getTopAnime } from "@/lib/jikan";
+import { getTrendingAnime } from "@/lib/anilist";
 import { TOP_MOVIES, TOP_TV_SHOWS } from "@/lib/curated";
 import { FeaturedCarousel, type FeaturedItem } from "@/components/featured-carousel";
 import { ContentCard } from "@/components/content-card";
@@ -10,10 +10,10 @@ import { HomeReadingRows } from "@/components/home-reading-rows";
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMG_ORIGINAL = "https://image.tmdb.org/t/p/original";
 
-async function fetchWithRetry(url: string, retries = 2): Promise<Response> {
+async function fetchWithRetry(url: string, retries = 1): Promise<Response> {
   for (let i = 0; i <= retries; i++) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
       if (res.ok || i === retries) return res;
     } catch (e) {
       if (i === retries) throw e;
@@ -70,7 +70,7 @@ export default async function HomePage() {
   const [recentAnimeResult, topAnimeResult, trendingMoviesResult, trendingTVResult, popularMoviesResult, popularTVResult] =
     await Promise.allSettled([
       getRecentAnime(1, 12),
-      getTopAnime(1, 12),
+      getTrendingAnime(1, 12),
       getTmdbTrending("movie"),
       getTmdbTrending("tv"),
       getTmdbPopular("movie"),
