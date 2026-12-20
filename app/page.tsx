@@ -1,4 +1,3 @@
-import { getRecentAnime } from "@/lib/anikoto";
 import { getTrendingAnime } from "@/lib/anilist";
 import { TOP_MOVIES, TOP_TV_SHOWS } from "@/lib/curated";
 import { FeaturedCarousel, type FeaturedItem } from "@/components/featured-carousel";
@@ -67,18 +66,18 @@ async function getTmdbPopular(type: "movie" | "tv"): Promise<{ id: number; title
 }
 
 export default async function HomePage() {
-  const [recentAnimeResult, topAnimeResult, trendingMoviesResult, trendingTVResult, popularMoviesResult, popularTVResult] =
+  const [topAnimeResult, recentAnimeResult, trendingMoviesResult, trendingTVResult, popularMoviesResult, popularTVResult] =
     await Promise.allSettled([
-      getRecentAnime(1, 12),
       getTrendingAnime(1, 12),
+      getTrendingAnime(1, 12, undefined, "RELEASING"),
       getTmdbTrending("movie"),
       getTmdbTrending("tv"),
       getTmdbPopular("movie"),
       getTmdbPopular("tv"),
     ]);
 
-  const recentAnime = recentAnimeResult.status === "fulfilled" ? recentAnimeResult.value : { data: [] };
   const topAnime = topAnimeResult.status === "fulfilled" ? topAnimeResult.value : { data: [] };
+  const recentAnime = recentAnimeResult.status === "fulfilled" ? recentAnimeResult.value : { data: [] };
 
   const featured: FeaturedItem[] = [];
 
@@ -148,18 +147,16 @@ export default async function HomePage() {
         )}
 
         {recentAnime.data.length > 0 && (
-          <ContentRow title="Recently Updated Anime" href="/anime">
+          <ContentRow title="Currently Airing Anime" href="/anime?type=latest">
             {recentAnime.data.map((anime) => (
               <ContentCard
-                key={anime.id}
-                title={anime.title}
-                poster={anime.poster}
+                key={anime.mal_id}
+                title={anime.title_english || anime.title}
+                poster={anime.images.webp?.large_image_url || anime.images.jpg.large_image_url}
                 score={anime.score}
                 year={anime.year}
-                genres={anime.terms_by_type?.genre}
-                href={`/anime/${anime.id}`}
-                hasSub={!!anime.is_sub}
-                hasDub={!!anime.is_dub}
+                genres={anime.genres?.map((g) => g.name)}
+                href={`/watch/mal/${anime.mal_id}/1/sub`}
               />
             ))}
           </ContentRow>
