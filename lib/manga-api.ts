@@ -246,12 +246,17 @@ export async function readMangaDexChapter(chapterId: string): Promise<ChapterPag
   const data = await res.json();
   const baseUrl = data.baseUrl;
   const hash = data.chapter?.hash;
-  const files = data.chapter?.data || [];
+  const files = data.chapter?.dataSaver || data.chapter?.data || [];
+  const quality = data.chapter?.dataSaver ? "data-saver" : "data";
 
-  return files.map((filename: string, i: number) => ({
-    img: `${baseUrl}/data/${hash}/${filename}`,
-    page: i,
-  }));
+  const isClient = typeof window !== "undefined";
+  return files.map((filename: string, i: number) => {
+    const direct = `${baseUrl}/${quality}/${hash}/${filename}`;
+    return {
+      img: isClient ? `/api/manga-img?url=${encodeURIComponent(direct)}` : direct,
+      page: i,
+    };
+  });
 }
 
 // ── ComicK ──
