@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.myanimelist.net" },
       { protocol: "https", hostname: "image.tmdb.org" },
       { protocol: "https", hostname: "media.kitsu.app" },
+      { protocol: "https", hostname: "images.metahub.space" },
     ],
   },
 };

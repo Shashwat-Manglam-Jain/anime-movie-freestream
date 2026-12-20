@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { ContentCard } from "@/components/content-card";
 import { TOP_MOVIES } from "@/lib/curated";
 
@@ -14,11 +14,21 @@ const TABS: { label: string; value: Tab }[] = [
 
 const PAGE_SIZE = 24;
 
+interface CinemetaResult {
+  imdbId: string;
+  title: string;
+  year: number | null;
+  poster: string | null;
+  genres: string[];
+}
+
 export default function MoviesPage() {
   const [tab, setTab] = useState<Tab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [apiResults, setApiResults] = useState<CinemetaResult[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const sorted = useMemo(() => {
     let list = [...TOP_MOVIES];
@@ -38,17 +48,44 @@ export default function MoviesPage() {
   const visible = sorted.slice(0, visibleCount);
   const hasMore = visibleCount < sorted.length;
 
+  const searchApi = useCallback(async (q: string) => {
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/cinemeta?type=movie&q=${encodeURIComponent(q)}`, {
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const curatedImdbIds = new Set(TOP_MOVIES.map((m) => m.imdbId));
+        setApiResults(
+          (data.results || []).filter((r: CinemetaResult) => !curatedImdbIds.has(r.imdbId))
+        );
+      }
+    } catch {
+      // ignore
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    setSearchQuery(searchInput.trim());
+    const q = searchInput.trim();
+    if (!q) return;
+    setSearchQuery(q);
     setVisibleCount(PAGE_SIZE);
+    setApiResults([]);
+    searchApi(q);
   }
 
   function clearSearch() {
     setSearchInput("");
     setSearchQuery("");
+    setApiResults([]);
     setVisibleCount(PAGE_SIZE);
   }
+
+  const totalResults = sorted.length + apiResults.length;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -66,7 +103,7 @@ export default function MoviesPage() {
           type="text"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search movies..."
+          placeholder="Search any movie..."
           className="flex-1 rounded-lg border border-border bg-black/5 dark:bg-white/5 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-violet-500/50 focus:bg-black/10 dark:focus:bg-white/10 transition-colors"
         />
         <button
@@ -105,13 +142,15 @@ export default function MoviesPage() {
         </div>
       )}
 
-      {searchQuery && visible.length > 0 && (
+      {searchQuery && (totalResults > 0 || searching) && (
         <p className="mb-4 text-sm text-muted-foreground">
-          Results for &quot;{searchQuery}&quot; &middot; {sorted.length} found
+          Results for &quot;{searchQuery}&quot;
+          {!searching && <> &middot; {totalResults} found</>}
+          {searching && <> &middot; searching...</>}
         </p>
       )}
 
-      {visible.length === 0 ? (
+      {totalResults === 0 && !searching ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <p className="text-sm">
             {searchQuery
@@ -133,9 +172,29 @@ export default function MoviesPage() {
                 href={`/movie/${item.tmdbId}`}
               />
             ))}
+            {searchQuery && apiResults.map((item) => (
+              <ContentCard
+                key={item.imdbId}
+                title={item.title}
+                poster={item.poster || ""}
+                score={null}
+                year={item.year || undefined}
+                type="Movie"
+                href={`/movie/${item.imdbId}`}
+              />
+            ))}
           </div>
 
-          {hasMore && (
+          {searching && (
+            <div className="mt-6 flex justify-center">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="h-4 w-4 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
+                Searching online...
+              </div>
+            </div>
+          )}
+
+          {hasMore && !searchQuery && (
             <div className="mt-8 flex justify-center py-4">
               <button
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}

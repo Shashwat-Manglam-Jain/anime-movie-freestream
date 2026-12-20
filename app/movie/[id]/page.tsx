@@ -20,13 +20,32 @@ import { TOP_MOVIES, MOVIE_COLLECTIONS } from "@/lib/curated";
 import { MovieCollection } from "@/components/movie-collection";
 import { SimilarMovies } from "@/components/similar-movies";
 
+interface MovieMeta {
+  title: string;
+  poster: string;
+  rating: string | null;
+  year: number | null;
+  genres: string[];
+}
+
+function resolveId(paramId: string) {
+  const isImdb = paramId.startsWith("tt");
+  if (isImdb) {
+    const curated = TOP_MOVIES.find((m) => m.imdbId === paramId);
+    return { isImdb, providerId: paramId, curated: curated || null };
+  }
+  const curated = TOP_MOVIES.find((m) => String(m.tmdbId) === paramId);
+  return { isImdb, providerId: paramId, curated: curated || null };
+}
+
 export default function MoviePage() {
   const params = useParams<{ id: string }>();
   const [providers, setProviders] = useState<StreamProvider[]>([]);
   const [providerIdx, setProviderIdx] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [meta, setMeta] = useState<MovieMeta | null>(null);
 
-  const curated = TOP_MOVIES.find((m) => String(m.tmdbId) === params.id);
+  const { isImdb, providerId, curated } = resolveId(params.id);
 
   useEffect(() => {
     const prefs = getProviderPrefs();
@@ -39,12 +58,42 @@ export default function MoviePage() {
       if (idx >= 0) setProviderIdx(idx);
     }
 
+    if (curated) {
+      setMeta({
+        title: curated.title,
+        poster: curated.poster,
+        rating: curated.rating,
+        year: curated.year,
+        genres: curated.genre?.split(", ") || [],
+      });
+    } else if (isImdb) {
+      fetch(`/api/cinemeta?type=movie&q=${encodeURIComponent(params.id)}`, {
+        signal: AbortSignal.timeout(5000),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          const match = data.results?.find(
+            (r: { imdbId: string }) => r.imdbId === params.id
+          );
+          if (match) {
+            setMeta({
+              title: match.title,
+              poster: match.poster || "",
+              rating: null,
+              year: match.year || null,
+              genres: match.genres || [],
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
     setLoading(false);
-  }, []);
+  }, [params.id, curated, isImdb]);
 
   useEffect(() => {
-    const title = curated?.title || `Movie #${params.id}`;
-    const poster = curated?.poster || "";
+    const title = meta?.title || curated?.title || `Movie #${params.id}`;
+    const poster = meta?.poster || curated?.poster || "";
     updateContinueWatching({
       id: `movie-${params.id}`,
       type: "movie",
@@ -53,7 +102,7 @@ export default function MoviePage() {
       watchUrl: `/movie/${params.id}`,
       lastWatchedAt: Date.now(),
     });
-  }, [params.id, curated]);
+  }, [params.id, curated, meta]);
 
   const selectServer = useCallback(
     (idx: number) => {
@@ -70,15 +119,15 @@ export default function MoviePage() {
   }, [providerIdx, providers.length, selectServer]);
 
   const selectedProvider = providers[providerIdx] || null;
-  const streamUrl = selectedProvider?.buildMovieUrl?.(params.id) || null;
+  const streamUrl = selectedProvider?.buildMovieUrl?.(providerId) || null;
 
-  const title = curated?.title || `Movie #${params.id}`;
-  const poster = curated?.poster || "";
-  const rating = curated?.rating || null;
-  const year = curated?.year || null;
-  const genres = curated?.genre?.split(", ") || [];
+  const title = meta?.title || curated?.title || `Movie #${params.id}`;
+  const poster = meta?.poster || curated?.poster || "";
+  const rating = meta?.rating || curated?.rating || null;
+  const year = meta?.year || curated?.year || null;
+  const genres = meta?.genres || curated?.genre?.split(", ") || [];
 
-  const tmdbIdNum = Number(params.id);
+  const tmdbIdNum = curated?.tmdbId || Number(params.id);
   const collection = MOVIE_COLLECTIONS.find((c) => c.tmdbIds.includes(tmdbIdNum));
 
   const curatedGenres = curated?.genre?.split(", ") || [];

@@ -142,10 +142,14 @@ export const ALL_PROVIDERS: StreamProvider[] = [
     requiresKey: false,
     notes: "Aggregates multiple video sources into one player.",
     enabled: true,
-    buildMovieUrl: (tmdbId) =>
-      `https://autoembed.co/movie/tmdb/${tmdbId}`,
-    buildTvUrl: (tmdbId, season, episode) =>
-      `https://autoembed.co/tv/tmdb/${tmdbId}-${season}-${episode}`,
+    buildMovieUrl: (id) =>
+      id.startsWith("tt")
+        ? `https://autoembed.co/movie/imdb/${id}`
+        : `https://autoembed.co/movie/tmdb/${id}`,
+    buildTvUrl: (id, season, episode) =>
+      id.startsWith("tt")
+        ? `https://autoembed.co/tv/imdb/${id}-${season}-${episode}`
+        : `https://autoembed.co/tv/tmdb/${id}-${season}-${episode}`,
   },
   {
     id: "2embed",

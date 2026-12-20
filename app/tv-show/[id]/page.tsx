@@ -20,6 +20,24 @@ import {
 import { TOP_TV_SHOWS } from "@/lib/curated";
 import { SimilarMovies } from "@/components/similar-movies";
 
+interface TvMeta {
+  title: string;
+  poster: string;
+  rating: string | null;
+  year: number | null;
+  genres: string[];
+}
+
+function resolveId(paramId: string) {
+  const isImdb = paramId.startsWith("tt");
+  if (isImdb) {
+    const curated = TOP_TV_SHOWS.find((s) => s.imdbId === paramId);
+    return { isImdb, providerId: paramId, curated: curated || null };
+  }
+  const curated = TOP_TV_SHOWS.find((s) => String(s.tmdbId) === paramId);
+  return { isImdb, providerId: paramId, curated: curated || null };
+}
+
 export default function TvShowPage() {
   const params = useParams<{ id: string }>();
   const [providers, setProviders] = useState<StreamProvider[]>([]);
@@ -27,8 +45,9 @@ export default function TvShowPage() {
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [meta, setMeta] = useState<TvMeta | null>(null);
 
-  const curated = TOP_TV_SHOWS.find((s) => String(s.tmdbId) === params.id);
+  const { isImdb, providerId, curated } = resolveId(params.id);
 
   useEffect(() => {
     const prefs = getProviderPrefs();
@@ -41,8 +60,38 @@ export default function TvShowPage() {
       if (idx >= 0) setProviderIdx(idx);
     }
 
+    if (curated) {
+      setMeta({
+        title: curated.title,
+        poster: curated.poster,
+        rating: curated.rating,
+        year: curated.year,
+        genres: curated.genre?.split(", ") || [],
+      });
+    } else if (isImdb) {
+      fetch(`/api/cinemeta?type=series&q=${encodeURIComponent(params.id)}`, {
+        signal: AbortSignal.timeout(5000),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          const match = data.results?.find(
+            (r: { imdbId: string }) => r.imdbId === params.id
+          );
+          if (match) {
+            setMeta({
+              title: match.title,
+              poster: match.poster || "",
+              rating: null,
+              year: match.year || null,
+              genres: match.genres || [],
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
     setLoading(false);
-  }, []);
+  }, [params.id, curated, isImdb]);
 
   const selectServer = useCallback(
     (idx: number) => {
@@ -58,11 +107,11 @@ export default function TvShowPage() {
     selectServer((providerIdx + 1) % providers.length);
   }, [providerIdx, providers.length, selectServer]);
 
-  const title = curated?.title || `TV Show #${params.id}`;
-  const poster = curated?.poster || "";
-  const rating = curated?.rating || null;
-  const year = curated?.year || null;
-  const genres = curated?.genre?.split(", ") || [];
+  const title = meta?.title || curated?.title || `TV Show #${params.id}`;
+  const poster = meta?.poster || curated?.poster || "";
+  const rating = meta?.rating || curated?.rating || null;
+  const year = meta?.year || curated?.year || null;
+  const genres = meta?.genres || curated?.genre?.split(", ") || [];
   const totalSeasons = curated?.seasons || 1;
   const episodesInSeason = 10;
 
@@ -80,12 +129,12 @@ export default function TvShowPage() {
   }
 
   const selectedProvider = providers[providerIdx] || null;
-  const streamUrl = selectedProvider?.buildTvUrl?.(params.id, season, episode);
+  const streamUrl = selectedProvider?.buildTvUrl?.(providerId, season, episode);
 
   const curatedGenres = curated?.genre?.split(", ") || [];
   const similarShows = curatedGenres.length > 0
     ? TOP_TV_SHOWS.filter(
-        (s) => s.tmdbId !== Number(params.id) && s.genre.split(", ").some((g) => curatedGenres.includes(g))
+        (s) => s.tmdbId !== (curated?.tmdbId || Number(params.id)) && s.genre.split(", ").some((g) => curatedGenres.includes(g))
       ).sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating))
     : [];
 
@@ -225,7 +274,7 @@ export default function TvShowPage() {
         </div>
 
         {similarShows.length > 0 && (
-          <SimilarMovies movies={similarShows} currentTmdbId={Number(params.id)} title="Similar Shows" hrefPrefix="/tv-show" />
+          <SimilarMovies movies={similarShows} currentTmdbId={curated?.tmdbId || Number(params.id)} title="Similar Shows" hrefPrefix="/tv-show" />
         )}
       </div>
     </div>
