@@ -19,41 +19,6 @@ export async function GET(req: NextRequest) {
   const page = Number(searchParams.get("page")) || 1;
 
   try {
-    if (type === "all") {
-      const res = await fetch(
-        `https://anikotoapi.site/recent-anime?page=${page}&per_page=24`,
-        { next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) }
-      );
-      if (!res.ok) throw new Error("Anikoto fetch failed");
-      const data = await res.json();
-      const items: NormalizedItem[] = data.data.map(
-        (a: {
-          id: number;
-          title: string;
-          poster: string;
-          score: string;
-          year: number;
-          terms_by_type?: { genre?: string[] };
-          is_sub?: number;
-          is_dub?: number;
-        }) => ({
-          id: String(a.id),
-          title: a.title,
-          poster: a.poster,
-          score: a.score,
-          year: a.year,
-          genres: a.terms_by_type?.genre || [],
-          href: `/anime/${a.id}`,
-          hasSub: !!a.is_sub,
-          hasDub: !!a.is_dub,
-        })
-      );
-      return NextResponse.json({
-        items,
-        hasMore: page < data.pagination.total_pages,
-      });
-    }
-
     const anilistFormat =
       type === "series" ? "TV" : type === "movie" ? "MOVIE" : undefined;
     const anilistStatus = type === "latest" ? "RELEASING" : undefined;
